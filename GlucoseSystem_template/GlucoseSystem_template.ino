@@ -23,6 +23,8 @@ const float D_rest = 0.0;
 const float D_bolus = 15;
 const int t_bolus[] = {10}; // Beginning of meal
 const int num_bolus = sizeof(t_bolus) / sizeof(t_bolus[0]);
+const int deliverBasal = 0;
+const float basalRate = 0.5;
 
 // PID controller gains
 float glucose_error = 0.0;
@@ -120,6 +122,10 @@ void loop() {
     D = D_rest;
   }
 
+  if (deliverBasal == 1 && k > t_bolus[1]) {
+    I[k] = I[k] + basalRate;
+  }
+
   // Differential equations for Q, G, I (12 pts)
   dQ = ((-beta * Q[k]) + (eta * D)) / (pow(gam, 2) + pow(Q[k], 2));
   dG = R0 - (E + S * I[k]) * G[k] + (kq * Q[k]);
@@ -127,7 +133,7 @@ void loop() {
 
   // Bolus control (5 pts) (CHANGE TIMING IN INITIALIZAION)
   for (int i = 0; i < num_bolus; i++) {
-    if (k == t_bolus[i]) {
+    if (k == t_bolus[i]) { // Allowed for multiple bolus times
       I[k] += D_bolus;
     }
   }
@@ -159,20 +165,21 @@ void loop() {
   k++;
   // delay(100); Pause for easier debugging
 
-  // Serial.print(Q);
-  // Serial.print("\t");
-  // Serial.print(G);
-  // Serial.print("\t");
-  // Serial.print(I);
-  // Serial.println("\t");
+  Serial.print(Q[k]);
+  Serial.print("\t");
+  Serial.print(G[k]);
+  Serial.print("\t");
+  Serial.print(I[k]);
+  Serial.println("\t");
+  delay(50); // For plotter visualization
 
 //  File glucoseSystem = SD.open("gluSys.txt", FILE_WRITE);
-//     if (glucoseSystem) {
-//     glucoseSystem.print(Q);
+//   if (glucoseSystem) {
+//     glucoseSystem.print(Q[k]);
 //     glucoseSystem.print("\t");
-//     glucoseSystem.print(G);
+//     glucoseSystem.print(G[k]);
 //     glucoseSystem.print("\t");
-//     glucoseSystem.println(I);
+//     glucoseSystem.println(I[k]);
 //     glucoseSystem.close();
 //   }
 //   else {
